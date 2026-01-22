@@ -1,0 +1,48 @@
+Imports System.IO
+Imports System.Net.Http
+Imports System.Xml
+Imports System.ServiceModel.Syndication
+
+Public Class frmRSS
+    Private Sub frmRSS_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        lstFeedItems.Items.Clear() ' Clear previous items
+        dowork
+    End Sub
+
+    Private Async Sub dowork()
+'
+        'THIS DOESN'T WORK, BELOW, HOW DO I GET A VALID RSSFEED???????????????????????????????????
+        Dim rssUrl As String = "https://www.rottentomatoes.com/rss/gone with the wind" ' Example Movie RSS Feed URL
+'
+
+        Try
+            Using client As New HttpClient()
+                Dim response As Object = Await client.GetAsync(rssUrl)
+                response.EnsureSuccessStatusCode()
+                Dim xml As Object = Await response.Content.ReadAsStringAsync()
+
+                Dim reader As New XmlReaderSettings() With {.Async = True}
+                reader.DtdProcessing = DtdProcessing.Parse
+                Using xmlReader As XmlReader = XmlReader.Create(New StringReader(xml.ToString), reader)
+                    Dim feed As SyndicationFeed = SyndicationFeed.Load(xmlReader)
+
+                    For Each item As SyndicationItem In feed.Items
+                        lstFeedItems.Items.Add(item.Title.Text) ' Add title to ListBox
+                        ' You could also add item.Summary.Text (description) or item.Links(0).Uri (link)
+                    Next
+                End Using
+            End Using
+        Catch ex As Exception
+            MessageBox.Show("Error loading feed: " & ex.Message)
+        End Try
+    End Sub
+
+    ' Handle selection to show details
+    Private Sub lstFeedItems_SelectedIndexChanged(sender As Object, e As EventArgs) Handles lstFeedItems.SelectedIndexChanged
+    End Sub
+
+    Private Sub btnQuit_Click(sender As Object, e As EventArgs) Handles btnQuit.Click
+        Me.Dispose()
+    End Sub
+
+End Class
